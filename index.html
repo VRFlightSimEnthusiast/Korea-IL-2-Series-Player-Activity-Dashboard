@@ -226,8 +226,74 @@ const columns = mstHours.map(hour => {
 document.getElementById("timezone").textContent =
  Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+function localeTime(hour)
+{
+    const date = new Date();
+
+    date.setHours(hour);
+    date.setMinutes(0);
+    date.setSeconds(0);
+
+    return date.toLocaleTimeString([], {
+        hour: "numeric",
+        minute: "2-digit"
+    });
+}
+
+function getTodayName()
+{
+    const days = [
+        "Sun",
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat"
+    ];
+
+    return days[new Date().getDay()];
+}
+
+function rotateArray(arr, shift)
+{
+    shift = ((shift % arr.length) + arr.length) % arr.length;
+
+    return [
+        ...arr.slice(-shift),
+        ...arr.slice(0, -shift)
+    ];
+}
+
+function getBestTimeToday()
+{
+    const today = getTodayName();
+
+    const shiftedRow = rotateArray(
+        activity[today],
+        Math.round(offset / 3)
+    );
+
+    let bestIndex = shiftedRow.indexOf("peak");
+
+    if(bestIndex === -1)
+    {
+        bestIndex = shiftedRow.indexOf("high");
+    }
+
+    const startHour = (bestIndex * 3) % 24;
+    const endHour = (startHour + 3) % 24;
+
+    return {
+        start: startHour,
+        end: endHour
+    };
+}
+
+const bestTime = getBestTimeToday();
+
 document.getElementById("bestTime").textContent =
- "12:00 - 15:00 MST";
+    `${localeTime(bestTime.start)} - ${localeTime(bestTime.end)}`;
 
 const heatmap = document.getElementById("heatmap");
 
@@ -247,7 +313,12 @@ for(const [day,row] of Object.entries(activity))
  dayCell.textContent=day;
  heatmap.appendChild(dayCell);
 
- row.forEach((level,index)=>{
+ const shiftedRow = rotateArray(
+    row,
+    Math.round(offset / 3)
+);
+
+shiftedRow.forEach((level,index)=>{
   const cell=document.createElement("div");
 
   cell.className=`cell ${level}`;
