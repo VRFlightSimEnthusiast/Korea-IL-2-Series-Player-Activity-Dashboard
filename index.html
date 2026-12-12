@@ -199,16 +199,29 @@ const activity = {
  Sat:["verylow","verylow","high","high","peak","peak","high","verylow"]
 };
 
-const columns = [
- "00:00",
- "03:00",
- "06:00",
- "09:00",
- "12:00",
- "15:00",
- "18:00",
- "21:00"
-];
+const mstHours = [0,3,6,9,12,15,18,21];
+
+function getTimezoneOffsetHours()
+{
+    const now = new Date();
+
+    const userTime = now.getTime();
+
+    const mstTime = new Date(
+        now.toLocaleString("en-US", {
+            timeZone: "America/Phoenix"
+        })
+    ).getTime();
+
+    return Math.round((mstTime - userTime) / 3600000);
+}
+
+const offset = -getTimezoneOffsetHours();
+
+const columns = mstHours.map(hour => {
+    const localHour = (hour + offset + 24) % 24;
+    return localHour.toString().padStart(2,"0") + ":00";
+});
 
 document.getElementById("timezone").textContent =
  Intl.DateTimeFormat().resolvedOptions().timeZone;
