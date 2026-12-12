@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Korea: IL-2 Series Player Activity Dashboard</title>
+
+<style>
+:root{
+  --bg:#313338;
+  --card:#2b2d31;
+  --border:#1e1f22;
+  --text:#f2f3f5;
+  --muted:#b5bac1;
+  --peak:#ed4245;
+  --high:#faa61a;
+  --mod:#57f287;
+  --low:#5865f2;
+  --verylow:#4e5058;
+}
+
+body{
+  font-family:system-ui,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  margin:0;
+  padding:20px;
+}
+
+.container{
+  max-width:1100px;
+  margin:auto;
+}
+
+.card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:20px;
+  margin-bottom:20px;
+}
+
+h1,h2{
+  margin-top:0;
+}
+
+.stats{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+  gap:15px;
+}
+
+.stat{
+  background:#1f2023;
+  padding:15px;
+  border-radius:10px;
+}
+
+.stat-label{
+  color:var(--muted);
+  font-size:.9rem;
+}
+
+.stat-value{
+  font-size:1.4rem;
+  font-weight:bold;
+  margin-top:5px;
+}
+
+.heatmap{
+  display:grid;
+  grid-template-columns:80px repeat(8,1fr);
+  gap:4px;
+}
+
+.cell{
+  text-align:center;
+  padding:10px 4px;
+  border-radius:6px;
+  font-size:.85rem;
+}
+
+.day{
+  text-align:left;
+  font-weight:bold;
+}
+
+.verylow{background:var(--verylow);}
+.low{background:var(--low);}
+.mod{background:var(--mod);color:#111;}
+.high{background:var(--high);color:#111;}
+.peak{background:var(--peak);}
+
+.legend{
+  display:flex;
+  flex-wrap:wrap;
+  gap:15px;
+  margin-top:15px;
+}
+
+.legend-item{
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+
+.legend-box{
+  width:16px;
+  height:16px;
+  border-radius:4px;
+}
+
+.tooltip{
+  position:fixed;
+  background:#111;
+  color:white;
+  padding:8px;
+  border-radius:6px;
+  display:none;
+  pointer-events:none;
+  z-index:999;
+  font-size:.9rem;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>🌎Korea: IL-2 Series Player Activity Dashboard</h1>
+
+<div class="card">
+<div class="stats">
+
+<div class="stat">
+<div class="stat-label">Detected Timezone</div>
+<div class="stat-value" id="timezone"></div>
+</div>
+
+<div class="stat">
+<div class="stat-label">Best Time Today</div>
+<div class="stat-value" id="bestTime"></div>
+</div>
+
+<div class="stat">
+<div class="stat-label">Highest Activity Day</div>
+<div class="stat-value">Saturday</div>
+</div>
+
+</div>
+</div>
+
+<div class="card">
+
+<h2>Weekly Activity Heatmap</h2>
+
+<div class="heatmap" id="heatmap"></div>
+
+<div class="legend">
+<div class="legend-item">
+<div class="legend-box verylow"></div> Very Low
+</div>
+
+<div class="legend-item">
+<div class="legend-box low"></div> Low
+</div>
+
+<div class="legend-item">
+<div class="legend-box mod"></div> Moderate
+</div>
+
+<div class="legend-item">
+<div class="legend-box high"></div> High
+</div>
+
+<div class="legend-item">
+<div class="legend-box peak"></div> Peak
+</div>
+</div>
+
+</div>
+
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+
+// 8 blocks (00,03,06,09,12,15,18,21 MST)
+
+const activity = {
+ Sun:["verylow","verylow","mod","high","peak","peak","mod","verylow"],
+ Mon:["verylow","verylow","mod","high","peak","peak","mod","verylow"],
+ Tue:["verylow","verylow","mod","high","peak","peak","high","verylow"],
+ Wed:["verylow","verylow","mod","high","peak","peak","mod","verylow"],
+ Thu:["verylow","verylow","high","high","peak","peak","mod","verylow"],
+ Fri:["verylow","verylow","high","high","peak","peak","high","verylow"],
+ Sat:["verylow","verylow","high","high","peak","peak","high","verylow"]
+};
+
+const columns = [
+ "00:00",
+ "03:00",
+ "06:00",
+ "09:00",
+ "12:00",
+ "15:00",
+ "18:00",
+ "21:00"
+];
+
+document.getElementById("timezone").textContent =
+ Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+document.getElementById("bestTime").textContent =
+ "12:00 - 15:00 MST";
+
+const heatmap = document.getElementById("heatmap");
+
+heatmap.appendChild(document.createElement("div"));
+
+columns.forEach(t=>{
+ const d=document.createElement("div");
+ d.className="cell";
+ d.innerHTML=`<strong>${t}</strong>`;
+ heatmap.appendChild(d);
+});
+
+for(const [day,row] of Object.entries(activity))
+{
+ const dayCell=document.createElement("div");
+ dayCell.className="cell day";
+ dayCell.textContent=day;
+ heatmap.appendChild(dayCell);
+
+ row.forEach((level,index)=>{
+  const cell=document.createElement("div");
+
+  cell.className=`cell ${level}`;
+
+  cell.dataset.day=day;
+  cell.dataset.time=columns[index];
+  cell.dataset.level=level;
+
+  heatmap.appendChild(cell);
+ });
+}
+
+const tooltip=document.getElementById("tooltip");
+
+document.querySelectorAll(".cell").forEach(cell=>{
+
+ cell.addEventListener("mousemove",e=>{
+
+  if(!cell.dataset.day) return;
+
+  tooltip.style.display="block";
+
+  tooltip.style.left=e.pageX+15+"px";
+  tooltip.style.top=e.pageY+15+"px";
+
+  tooltip.innerHTML=
+    `<strong>${cell.dataset.day}</strong><br>
+     Time: ${cell.dataset.time}<br>
+     Activity: ${cell.dataset.level.toUpperCase()}`;
+ });
+
+ cell.addEventListener("mouseleave",()=>{
+  tooltip.style.display="none";
+ });
+
+});
+
+</script>
+
+</body>
+</html>
